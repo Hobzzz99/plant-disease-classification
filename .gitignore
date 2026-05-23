@@ -24,3 +24,9 @@ webapp/.env*.local
 
 # macOS
 .DS_Store
+
+# Zips, archives, and logs
+*.zip
+plant-disease-classification-main/
+.claude/
+train_log.txt

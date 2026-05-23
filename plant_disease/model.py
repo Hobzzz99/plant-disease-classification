@@ -4,7 +4,7 @@ import tensorflow as tf
 from tensorflow.keras import regularizers
 from tensorflow.keras.layers import BatchNormalization, Dense, Dropout
 from tensorflow.keras.models import Sequential
-from tensorflow.keras.optimizers.legacy import Adam
+from tensorflow.keras.optimizers import Adam
 
 
 def build_model(
@@ -22,7 +22,7 @@ def build_model(
         BatchNormalization(axis=-1, momentum=0.99, epsilon=0.001),
         Dense(
             256,
-            kernel_regularizer=regularizers.l2(l=0.016),
+            kernel_regularizer=regularizers.l2(0.016),
             activity_regularizer=regularizers.l1(0.006),
             bias_regularizer=regularizers.l1(0.006),
             activation='relu',

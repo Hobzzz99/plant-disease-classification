@@ -24,7 +24,5 @@ def train(model, train_gen, valid_gen, config: Config):
         validation_data=valid_gen,
         validation_steps=None,
         shuffle=False,
-        workers=4,
-        use_multiprocessing=False,
     )
     return history

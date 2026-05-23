@@ -8,7 +8,6 @@ from tensorflow import keras
 class MyCallback(keras.callbacks.Callback):
     def __init__(self, model, patience, stop_patience, threshold, factor, batches, epochs, ask_epoch):
         super().__init__()
-        self.model = model
         self.patience = patience
         self.stop_patience = stop_patience
         self.threshold = threshold
@@ -21,16 +20,19 @@ class MyCallback(keras.callbacks.Callback):
         self.count = 0
         self.stop_count = 0
         self.best_epoch = 1
-        self.initial_lr = float(tf.keras.backend.get_value(model.optimizer.lr))
+        self.initial_lr = float(model.optimizer.learning_rate)
         self.highest_tracc = 0.0
         self.lowest_vloss = np.inf
-        self.best_weights = self.model.get_weights()
-        self.initial_weights = self.model.get_weights()
+        self.best_weights = model.get_weights()
+        self.initial_weights = model.get_weights()
 
     def on_train_begin(self, logs=None):
-        print('Do you want model asks you to halt the training [y/n] ?')
-        ans = input('')
-        self.ask_permission = 1 if ans in ['Y', 'y'] else 0
+        try:
+            print('Do you want model asks you to halt the training [y/n] ?')
+            ans = input('')
+            self.ask_permission = 1 if ans in ['Y', 'y'] else 0
+        except EOFError:
+            self.ask_permission = 0
         self._print_header()
         self.start_time = time.time()
 
@@ -57,7 +59,7 @@ class MyCallback(keras.callbacks.Callback):
     def on_epoch_end(self, epoch, logs=None):
         duration = time.time() - self.ep_start
 
-        lr = float(tf.keras.backend.get_value(self.model.optimizer.lr))
+        lr = float(self.model.optimizer.learning_rate)
         current_lr = lr
         acc = logs.get('accuracy')
         v_acc = logs.get('val_accuracy')
@@ -78,7 +80,7 @@ class MyCallback(keras.callbacks.Callback):
             else:
                 if self.count >= self.patience - 1:
                     lr *= self.factor
-                    tf.keras.backend.set_value(self.model.optimizer.lr, lr)
+                    self.model.optimizer.learning_rate.assign(lr)
                     self.count = 0
                     self.stop_count += 1
                     if v_loss < self.lowest_vloss:
@@ -99,7 +101,7 @@ class MyCallback(keras.callbacks.Callback):
                     lr *= self.factor
                     self.stop_count += 1
                     self.count = 0
-                    tf.keras.backend.set_value(self.model.optimizer.lr, lr)
+                    self.model.optimizer.learning_rate.assign(lr)
                 else:
                     self.count += 1
                 if acc > self.highest_tracc:
@@ -120,7 +122,10 @@ class MyCallback(keras.callbacks.Callback):
         elif self.ask_epoch is not None and self.ask_permission != 0:
             if epoch + 1 >= self.ask_epoch:
                 print('enter H to halt training or an integer for number of epochs to run then ask again')
-                ans = input('')
+                try:
+                    ans = input('')
+                except EOFError:
+                    ans = ''
                 if ans in ['H', 'h']:
                     print(f'training has been halted at epoch {epoch + 1} due to user input')
                     self.model.stop_training = True
